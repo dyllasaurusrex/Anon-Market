@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "leaflet/dist/leaflet.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -112,4 +113,25 @@
     80% { clip: rect(45px, 9999px, 78px, 0); }
     100% { clip: rect(23px, 9999px, 12px, 0); }
   }
+}
+
+/* Custom map styles to override Leaflet defaults for dark mode */
+.leaflet-container {
+  background: #000 !important;
+  font-family: 'JetBrains Mono', monospace !important;
+}
+.leaflet-bar a {
+  background-color: #000 !important;
+  color: hsl(142 70% 50%) !important;
+  border-bottom: 1px solid hsl(142 70% 50% / 0.3) !important;
+}
+.leaflet-bar a:hover {
+  background-color: hsl(142 70% 50% / 0.1) !important;
+}
+.leaflet-control-attribution {
+  background: rgba(0,0,0,0.8) !important;
+  color: #666 !important;
+}
+.leaflet-control-attribution a {
+  color: #888 !important;
 }

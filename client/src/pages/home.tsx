@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
+import { MapContainer, TileLayer, ZoomControl, useMapEvents } from "react-leaflet";
 import { 
   Menu, 
   X, 
-  MapPin, 
   Search, 
   Settings, 
   LogOut, 
@@ -18,14 +18,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
 import { 
   Accordion, 
   AccordionContent, 
   AccordionItem, 
   AccordionTrigger 
 } from "@/components/ui/accordion";
-import mapBg from "@assets/generated_images/dark_cyberpunk_city_map_top_down_view.png";
 
 const CATEGORIES = [
   {
@@ -60,43 +58,67 @@ const CATEGORIES = [
   }
 ];
 
+// Component to track map events for UI updates
+function MapEvents({ onMove }: { onMove: (lat: number, lng: number) => void }) {
+  const map = useMapEvents({
+    moveend: () => {
+      const center = map.getCenter();
+      onMove(center.lat, center.lng);
+    },
+  });
+  return null;
+}
+
 export default function Home() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [coords, setCoords] = useState({ lat: 39.8283, lng: -98.5795 }); // USA Center
 
   return (
     <div className="relative h-screen w-full bg-black overflow-hidden font-mono text-primary">
-      {/* Background Map */}
+      {/* Map Container */}
       <div className="absolute inset-0 z-0">
-        <img 
-          src={mapBg} 
-          alt="Map" 
-          className="w-full h-full object-cover opacity-60 filter contrast-125 brightness-75"
-        />
-        {/* Map Overlay Grid */}
+        <MapContainer 
+          center={[39.8283, -98.5795]} 
+          zoom={4} 
+          scrollWheelZoom={true} 
+          zoomControl={false} // We'll add custom positioned zoom control if needed or use default
+          className="h-full w-full outline-none"
+        >
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+            url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+          />
+          <MapEvents onMove={(lat, lng) => setCoords({ lat, lng })} />
+          <ZoomControl position="bottomright" />
+        </MapContainer>
+        
+        {/* Vignette Overlay for atmosphere */}
+        <div className="absolute inset-0 bg-radial-gradient from-transparent to-black/40 pointer-events-none z-[400]" />
+        
+        {/* Grid Overlay */}
         <div 
-          className="absolute inset-0 pointer-events-none opacity-20"
+          className="absolute inset-0 pointer-events-none opacity-10 z-[400]"
           style={{
             backgroundImage: `linear-gradient(var(--color-primary) 1px, transparent 1px), linear-gradient(90deg, var(--color-primary) 1px, transparent 1px)`,
-            backgroundSize: '40px 40px'
+            backgroundSize: '100px 100px'
           }}
         />
-        {/* Vignette */}
-        <div className="absolute inset-0 bg-radial-gradient from-transparent to-black pointer-events-none" />
       </div>
 
       {/* Header / Top Bar */}
-      <div className="absolute top-0 left-0 right-0 z-20 p-4 flex justify-between items-center bg-gradient-to-b from-black/90 to-transparent">
-        <Button 
-          variant="outline" 
-          size="icon" 
-          className="bg-black/50 border-primary/50 text-primary hover:bg-primary/20 backdrop-blur-md"
-          onClick={() => setIsSidebarOpen(true)}
-        >
-          <Menu className="w-5 h-5" />
-        </Button>
+      <div className="absolute top-0 left-0 right-0 z-[1000] p-4 flex justify-between items-center bg-gradient-to-b from-black/90 to-transparent pointer-events-none">
+        <div className="pointer-events-auto">
+          <Button 
+            variant="outline" 
+            size="icon" 
+            className="bg-black/50 border-primary/50 text-primary hover:bg-primary/20 backdrop-blur-md"
+            onClick={() => setIsSidebarOpen(true)}
+          >
+            <Menu className="w-5 h-5" />
+          </Button>
+        </div>
         
-        <div className="flex-1 mx-4 max-w-xs">
+        <div className="flex-1 mx-4 max-w-xs pointer-events-auto">
           <div className="relative">
             <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-4 h-4 text-primary/50" />
             <Input 
@@ -106,7 +128,7 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex gap-2 pointer-events-auto">
           <Button variant="outline" size="icon" className="bg-black/50 border-primary/50 text-primary hover:bg-primary/20 backdrop-blur-md">
             <ShoppingCart className="w-5 h-5" />
           </Button>
@@ -121,7 +143,7 @@ export default function Home() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/80 z-40 backdrop-blur-sm"
+              className="absolute inset-0 bg-black/80 z-[2000] backdrop-blur-sm"
               onClick={() => setIsSidebarOpen(false)}
             />
             
@@ -130,7 +152,7 @@ export default function Home() {
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ type: "spring", damping: 20 }}
-              className="absolute top-0 left-0 bottom-0 w-80 bg-sidebar border-r border-primary/20 z-50 flex flex-col shadow-[0_0_50px_rgba(34,197,94,0.2)]"
+              className="absolute top-0 left-0 bottom-0 w-80 bg-sidebar border-r border-primary/20 z-[2001] flex flex-col shadow-[0_0_50px_rgba(34,197,94,0.2)]"
             >
               <div className="p-4 border-b border-primary/20 flex justify-between items-center bg-sidebar-accent/50">
                 <span className="text-xl font-bold tracking-tighter glitch" data-text="CATEGORIES">CATEGORIES</span>
@@ -195,25 +217,15 @@ export default function Home() {
         )}
       </AnimatePresence>
 
-      {/* Map Markers (Simulated) */}
-      <div className="absolute inset-0 z-10 pointer-events-none">
-        <div className="absolute top-1/3 left-1/4 animate-bounce duration-[2000ms]">
-          <MapPin className="w-8 h-8 text-primary drop-shadow-[0_0_10px_rgba(34,197,94,0.8)] fill-primary/20" />
-        </div>
-        <div className="absolute bottom-1/3 right-1/3 animate-bounce duration-[2500ms]">
-          <MapPin className="w-8 h-8 text-primary drop-shadow-[0_0_10px_rgba(34,197,94,0.8)] fill-primary/20" />
-        </div>
-      </div>
-
       {/* Status Footer */}
-      <div className="absolute bottom-0 left-0 right-0 z-20 bg-black/80 border-t border-primary/20 p-2 backdrop-blur-md">
+      <div className="absolute bottom-0 left-0 right-0 z-[1000] bg-black/80 border-t border-primary/20 p-2 backdrop-blur-md pointer-events-none">
         <div className="flex justify-between items-center text-[10px] uppercase tracking-widest px-2">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
             <span className="text-primary">ONLINE</span>
           </div>
-          <div className="text-muted-foreground">
-            LAT: 34.0522 • LON: -118.2437
+          <div className="text-muted-foreground font-mono">
+            LAT: {coords.lat.toFixed(4)} • LON: {coords.lng.toFixed(4)}
           </div>
         </div>
       </div>
